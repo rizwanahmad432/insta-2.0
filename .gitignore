@@ -7,12 +7,9 @@ Thumbs.db
 
 # IDEs and editors
 .idea/
-.vscode/
 *.sublime-workspace
 
 # dotenv — NEVER commit real secrets
-.env
-.env.*
 !.env.example
 
 # Logs
@@ -20,3 +17,8 @@ Thumbs.db
 
 # Misc
 *.tsbuildinfo
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
+config.bat
+node_modules
