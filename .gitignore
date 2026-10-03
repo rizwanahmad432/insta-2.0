@@ -1,0 +1,22 @@
+# Root-level gitignore for the Pursue monorepo
+# Each subfolder also has its own .gitignore
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs and editors
+.idea/
+.vscode/
+*.sublime-workspace
+
+# dotenv — NEVER commit real secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Misc
+*.tsbuildinfo

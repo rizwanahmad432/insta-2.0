@@ -1,0 +1,354 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  username          String    @unique
+  password          String
+  role              Role      @default(USER)
+  isVerified        Boolean   @default(false)
+  verifyToken       String?
+  verifyExpiry      DateTime?
+  resetToken        String?
+  resetExpiry       DateTime?
+  refreshToken      String?
+  fullName          String?
+  bio               String?
+  avatar            String?
+  website           String?
+  isPrivate         Boolean   @default(false)
+  isVerifiedBadge   Boolean   @default(false)
+  followersCount    Int       @default(0)
+  followingCount    Int       @default(0)
+  postsCount        Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  followers         Follow[]    @relation("UserFollowers")
+  following         Follow[]    @relation("UserFollowing")
+  posts             Post[]
+  savedPosts        SavedPost[]
+  likes             Like[]
+  comments          Comment[]
+  stories           Story[]
+  storyViews        StoryView[]
+  reels             Reel[]
+  reelViews         ReelView[]
+  receivedNotifications Notification[] @relation("ReceivedNotifications")
+  sentNotifications     Notification[] @relation("SentNotifications")
+  conversations         ConversationParticipant[]
+  sentMessages          Message[]
+  reportsMade           Report[] @relation("ReportsMade")
+  reportsReviewed       Report[] @relation("ReportsReviewed")
+  isBanned              Boolean  @default(false)
+}
+
+model Follow {
+  id          String       @id @default(cuid())
+  followerId  String
+  followingId String
+  status      FollowStatus @default(ACCEPTED)
+  createdAt   DateTime     @default(now())
+
+  follower    User         @relation("UserFollowers", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User         @relation("UserFollowing", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model Post {
+  id            String   @id @default(cuid())
+  authorId      String
+  caption       String?
+  location      String?
+  isArchived    Boolean  @default(false)
+  likesCount    Int      @default(0)
+  commentsCount Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  images    PostImage[]
+  likes     Like[]
+  comments  Comment[]
+  savedBy   SavedPost[]
+  hashtags  PostHashtag[]
+}
+
+model PostImage {
+  id       String @id @default(cuid())
+  postId   String
+  url      String
+  publicId String
+  order    Int    @default(0)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model SavedPost {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+model Hashtag {
+  id    String        @id @default(cuid())
+  name  String        @unique
+  posts PostHashtag[]
+  reels ReelHashtag[]
+}
+
+model PostHashtag {
+  postId    String
+  hashtagId String
+
+  post    Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  hashtag Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, hashtagId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String?
+  reelId    String?
+  commentId String?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reel      Reel?    @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, reelId])
+  @@unique([userId, commentId])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  userId    String
+  postId    String?
+  reelId    String?
+  parentId  String?
+  content   String
+  likesCount Int      @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reel      Reel?     @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  likes     Like[]
+}
+
+model Reel {
+  id            String        @id @default(cuid())
+  authorId      String
+  videoUrl      String
+  videoPublicId String
+  coverUrl      String?
+  coverPublicId String?
+  caption       String?
+  audioName     String?
+  duration      Int?
+  likesCount    Int           @default(0)
+  commentsCount Int           @default(0)
+  viewsCount    Int           @default(0)
+  isArchived    Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  author        User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes         Like[]
+  comments      Comment[]
+  views         ReelView[]
+  hashtags      ReelHashtag[]
+}
+
+model ReelView {
+  id        String   @id @default(cuid())
+  reelId    String
+  viewerId  String
+  viewedAt  DateTime @default(now())
+
+  reel      Reel     @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  viewer    User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, viewerId])
+}
+
+model ReelHashtag {
+  reelId    String
+  hashtagId String
+
+  reel      Reel    @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  hashtag   Hashtag @relation(fields: [hashtagId], references: [id], onDelete: Cascade)
+
+  @@id([reelId, hashtagId])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+model Story {
+  id            String      @id @default(cuid())
+  authorId      String
+  mediaUrl      String
+  mediaPublicId String
+  mediaType     MediaType   @default(IMAGE)
+  caption       String?
+  expiresAt     DateTime
+  createdAt     DateTime    @default(now())
+
+  author        User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  views         StoryView[]
+}
+
+model StoryView {
+  id        String   @id @default(cuid())
+  storyId   String
+  viewerId  String
+  viewedAt  DateTime @default(now())
+
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer    User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  senderId    String
+  type        NotificationType
+  postId      String?
+  reelId      String?
+  commentId   String?
+  storyId     String?
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  recipient   User             @relation("ReceivedNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender      User             @relation("SentNotifications", fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+enum NotificationType {
+  LIKE_POST
+  LIKE_REEL
+  LIKE_COMMENT
+  COMMENT_POST
+  COMMENT_REEL
+  REPLY_COMMENT
+  FOLLOW
+  FOLLOW_REQUEST
+  FOLLOW_ACCEPT
+  MENTION_POST
+  MENTION_COMMENT
+}
+
+model Conversation {
+  id            String    @id @default(cuid())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastMessage   String?
+  lastMessageAt DateTime?
+
+  participants  ConversationParticipant[]
+  messages      Message[]
+}
+
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime     @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  reporterId   String
+  targetType   ReportTarget
+  targetId     String
+  reason       ReportReason
+  description  String?
+  status       ReportStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  reporter     User         @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy   User?        @relation("ReportsReviewed", fields: [reviewedById], references: [id])
+}
+
+enum ReportTarget {
+  POST
+  REEL
+  COMMENT
+  USER
+  STORY
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  HATE_SPEECH
+  NUDITY
+  VIOLENCE
+  FALSE_INFORMATION
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  DISMISSED
+  ACTION_TAKEN
+}
+
+
+
